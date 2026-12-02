@@ -4933,29 +4933,44 @@ const EN_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june',
      Date(2022,5,27)       ของเดิมที่ย้ายมาจาก Google Sheet — เลขเดือนเริ่มที่ 0 คือมกราคม
      September 16, 2003    ของเดิมที่ย้ายมาจาก Google Sheet เช่นกัน
    อ่านไม่ออกจะคืนข้อความเดิมไปตามตรง ไม่เดาให้ */
-function toThaiLongDate(dateStr) {
-  if (!dateStr) return '';
-  const s = String(dateStr).trim();
-  const th = (d, mo, y) => (mo >= 1 && mo <= 12 && d >= 1 && d <= 31)
-    ? d + ' ' + THAI_MONTHS[mo] + ' ' + (y > 2400 ? y : y + 543) : s;
-
-  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (m) return th(+m[3], +m[2], +m[1]);
-
-  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (m) return th(+m[1], +m[2], +m[3]);
-
-  // Date(ปี, เดือน, วัน) — เดือนนับจาก 0
-  m = s.match(/^Date\s*\(\s*(\d{4})\s*,\s*(\d{1,2})\s*,\s*(\d{1,2})/i);
-  if (m) return th(+m[3], +m[2] + 1, +m[1]);
-
+function parseAnyDate(v) {
+  const s = norm(v);
+  if (!s) return null;
+  // ปี > 2400 ถือเป็น พ.ศ. เก็บเป็น ค.ศ. เสมอ ผู้เรียกค่อยแปลงเองว่าจะแสดงปีอะไร
+  const mk = (d, mo, y) => ((mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && y)
+    ? { d: d, m: mo, y: y > 2400 ? y - 543 : y } : null);
+  let m;
+  // 2003-11-02 หรือ 2546-11-02
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return mk(+m[3], +m[2], +m[1]);
+  // 2/11/2546
+  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) return mk(+m[1], +m[2], +m[3]);
+  // 08-02-2550
+  if ((m = s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/))) return mk(+m[1], +m[2], +m[3]);
+  // Date(2022,5,27) — เลขเดือนเริ่มที่ 0 คือมกราคม
+  if ((m = s.match(/^Date\s*\(\s*(\d{4})\s*,\s*(\d{1,2})\s*,\s*(\d{1,2})/i))) return mk(+m[3], +m[2] + 1, +m[1]);
   // September 16, 2003
-  m = s.match(/^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/);
-  if (m) {
+  if ((m = s.match(/^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/))) {
     const mo = EN_MONTHS.indexOf(m[1].toLowerCase()) + 1;
-    if (mo) return th(+m[2], mo, +m[3]);
+    return mo ? mk(+m[2], mo, +m[3]) : null;
   }
-  return s;
+  // 3 August 2549
+  if ((m = s.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/))) {
+    const mo = EN_MONTHS.indexOf(m[2].toLowerCase()) + 1;
+    return mo ? mk(+m[1], mo, +m[3]) : null;
+  }
+  // 3 สิงหาคม 2549
+  if ((m = s.match(/^(\d{1,2})\s+(\S+)\s+(\d{4})$/))) {
+    const mo = THAI_MONTHS.indexOf(m[2]);
+    return mo > 0 ? mk(+m[1], mo, +m[3]) : null;
+  }
+  return null;
+}
+
+function toThaiLongDate(dateStr) {
+  const s = norm(dateStr);
+  if (!s) return '';
+  const p = parseAnyDate(s);
+  return p ? (p.d + ' ' + THAI_MONTHS[p.m] + ' ' + (p.y + 543)) : s;
 }
 
 // ชื่อเต็มพร้อมคำนำหน้า — ตาราง student เก็บคำนำหน้าแยกจากชื่อ
@@ -5016,10 +5031,12 @@ const EN_YEAR_WORD = { 1: 'First', 2: 'Second', 3: 'Third', 4: 'Fourth', 5: 'Fif
 function toEnLongDate(v) {
   const raw = norm(v);
   if (!raw) return '';
-  const d = new Date(raw);
-  if (isNaN(d.getTime())) return raw;
-  // รูปแบบตามใบระเบียนฉบับจริง เช่น February 16, 2004
-  return EN_MONTH_NAMES[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+  /* ห้ามใช้ new Date(raw) — ข้อมูลจริงเก็บเป็น Date(2022,5,27) ซึ่ง new Date อ่านไม่ออก
+     และ "2546-09-16" จะกลายเป็นปี ค.ศ. 2546 ไปเลย จึงใช้ตัวอ่านร่างเดียวกันกับฉบับไทย */
+  const p = parseAnyDate(raw);
+  if (!p) return raw;
+  // รูปแบบตามใบระเบียนฉบับจริง เช่น June 27, 2022 (ปี ค.ศ.)
+  return EN_MONTH_NAMES[p.m - 1] + ' ' + p.d + ', ' + p.y;
 }
 
 function buildOfficialTranscript(stu, logoSrc, lang) {
@@ -5184,6 +5201,12 @@ function buildOfficialTranscript(stu, logoSrc, lang) {
                      (APP.config && APP.config.director_name_en) || 'Assistant Professor Panarat Wisawatapnimit');
   const logoTag = logoSrc ? `<img src="${logoSrc}" style="width:62px;height:auto;display:block">` : '';
 
+  /* กรอบติดรูปถ่ายมุมบนขวา ขนาด 2.5 x 3.4 ซม. ตามระเบียบ
+     ใช้หน่วย cm โดยตรง บวก box-sizing:border-box ขนาดกรอบเมื่อพิมพ์จึงเท่า 2.5 x 3.4 ซม. จริง รวมเส้นกรอบ */
+  const photoBox = `<div style="width:2.5cm;height:3.4cm;box-sizing:border-box;border:1px solid #000;margin-left:auto;padding-top:1.35cm;text-align:center;font-size:7px;color:#9ca3af;line-height:1.25">`
+    + L('ติดรูปถ่าย<br>2.5 × 3.4 ซม.', 'Attach Photo<br>2.5 × 3.4 cm')
+    + `</div>`;
+
   const info = (label, value) => `<div style="margin-bottom:1px"><span style="font-weight:600">${label}</span> ${htmlEsc(value == null ? '' : String(value))}</div>`;
   const nameEn = norm(stu.name_en);
   /* ฉบับภาษาอังกฤษอ่านจากช่อง _en ที่กรอกไว้ในหน้าข้อมูลนักศึกษา
@@ -5204,18 +5227,20 @@ function buildOfficialTranscript(stu, logoSrc, lang) {
   <div data-ems-doc style="font-family:'Sarabun',sans-serif;color:#000;font-size:11px;width:100%;line-height:1.35">
     ${docCss}
 
-    <table style="width:100%;border-collapse:collapse;margin-bottom:8px"><tr>
-      <td style="width:70px;vertical-align:top">${logoTag}</td>
-      <td style="text-align:center;vertical-align:top">
+    <table style="width:100%;border-collapse:collapse;margin-bottom:6px">
+      <tr>
+      <td style="width:2.5cm;vertical-align:top">${logoTag}</td>
+      <td style="text-align:center;vertical-align:top;padding:0 8px 6px">
         <div style="font-weight:700;font-size:13px">${L('ระเบียนแสดงผลการเรียน', 'Official Transcript of Academic Record')}</div>
         <div style="font-weight:700;font-size:13px">${htmlEsc(institute)}</div>
         <div style="font-weight:700;font-size:13px">${htmlEsc(faculty)}</div>
         <div style="font-weight:700;font-size:13px">${htmlEsc(college)}</div>
       </td>
-      <td style="width:70px"></td>
-    </tr></table>
+      <td rowspan="2" style="width:2.7cm;vertical-align:top;padding-left:0.2cm">${photoBox}</td>
+      </tr>
+      <tr><td colspan="2" style="padding:0">
 
-    <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:6px"><tr>
+    <table style="width:100%;border-collapse:collapse;font-size:11px"><tr>
       <td style="vertical-align:top;width:54%;padding-right:8px">
         ${info(L('รหัสนักศึกษา:', 'Student ID:'), norm(stu.student_id))}
         ${info(L('ชื่อ-นามสกุล (ไทย):', 'Name (Thai):'), fullThaiName(stu))}
@@ -5235,6 +5260,9 @@ function buildOfficialTranscript(stu, logoSrc, lang) {
         ${info(L('วุฒิการศึกษาเดิม:', 'Qualification for Admission:'), enOrDash('prev_education') || '-')}
       </td>
     </tr></table>
+
+      </td></tr>
+    </table>
 
     <table style="width:100%;border-collapse:collapse"><tr>
       <td style="vertical-align:top;width:50%;padding-right:5px">
@@ -5285,7 +5313,8 @@ function buildOfficialTranscript(stu, logoSrc, lang) {
    เก็บไว้ในโปรเจกต์เอง ไม่ดึงจาก CDN เพราะตอนทำ PDF ต้อง fetch มาแปลงเป็น base64
    ไฟล์โดเมนเดียวกันจึงไม่ติด CORS และยังใช้ได้แม้ CDN ล่ม */
 function transcriptLogo(lang) {
-  return String(lang || 'th') === 'en' ? 'assets/logo-pi-en.png' : 'assets/logo-pi-th.png';
+  // ใช้ตราสัญลักษณ์เดียวกันทั้งฉบับไทยและอังกริษ ตามที่งานทะเบียนกำหนด
+  return 'assets/logo-pi-th.png';
 }
 
 function _renderOfficialTranscript(stu, lang) {

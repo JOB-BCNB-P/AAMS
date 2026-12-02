@@ -22,15 +22,19 @@ const BODY = grab('function buildOfficialTranscript(stu, logoSrc, lang)');
 console.log('[1] ตราสถาบันพระบรมราชชนก');
 t('ใบระเบียนใช้ตรา สบช. ไม่ใช่ตราวิทยาลัย', () => {
   const g = grab('function transcriptLogo(lang)');
-  assert.ok(/assets\/logo-pi-en\.png/.test(g) && /assets\/logo-pi-th\.png/.test(g), 'ไม่ได้ชี้ไปตรา สบช.');
+  assert.ok(/assets\/logo-pi-th\.png/.test(g), 'ไม่ได้ชี้ไปตรา สบช.');
   const r = grab('function _renderOfficialTranscript(stu, lang)');
   assert.ok(!/cdn\.jsdelivr|LOGO%20Thai|Logo%20Thai/.test(r), 'ยังใช้ตราวิทยาลัยจาก CDN');
 });
+t('ใช้ตราเดียวกันทั้งฉบับไทยและอังกฤษ', () => {
+  const g = grab('function transcriptLogo(lang)');
+  assert.ok(!/logo-pi-en/.test(g), 'ฉบับอังกฤษยังใช้ตราคนละอัน');
+  assert.ok(!/=== 'en'|lang \|\| 'th'/.test(g), 'ยังแยกตราตามภาษาอยู่');
+});
 t('ไฟล์ตราอยู่ในโปรเจกต์จริง', () => {
-  ['assets/logo-pi-th.png', 'assets/logo-pi-en.png'].forEach(f => {
-    assert.ok(fs.existsSync(P + f), 'ไม่มีไฟล์ ' + f);
-    assert.ok(fs.statSync(P + f).size > 5000, f + ' เล็กผิดปกติ');
-  });
+  const f = 'assets/logo-pi-th.png';
+  assert.ok(fs.existsSync(P + f), 'ไม่มีไฟล์ ' + f);
+  assert.ok(fs.statSync(P + f).size > 5000, f + ' เล็กผิดปกติ');
 });
 t('ตอนทำ PDF ฝังตราเป็น base64 และไม่พังถ้าโหลดรูปไม่ได้', () => {
   const g = grab('async function _printOfficialTranscript(stu, lang)');
@@ -64,7 +68,10 @@ t('ช่องที่ยังไม่มีคำแปล ต้องไ�
 });
 t('วันที่ในฉบับอังกฤษเป็นคริสต์ศักราช ไม่ใช่พุทธศักราช', () => {
   const g = grab('function toEnLongDate(v)');
-  assert.ok(/d\.getFullYear\(\)/.test(g) && !/543/.test(g), 'ยังบวก 543 อยู่');
+  assert.ok(!/\+ 543/.test(g), 'ยังบวก 543 อยู่');
+  const code = g.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  assert.ok(/parseAnyDate/.test(code) && !/new Date\(/.test(code),
+    'new Date() อ่าน Date(2022,5,27) ไม่ออก และมอง 2546 เป็น ค.ศ. — ต้องใช้ตัวอ่านร่างเดียวกัน');
   assert.ok(/const longDate = v => \(EN \? toEnLongDate\(v\) : toThaiLongDate\(v\)\);/.test(BODY), 'ไม่ได้สลับรูปแบบวันที่');
 });
 t('ไม่ประกาศชื่อเดือนซ้ำกับของเดิมในไฟล์', () =>
@@ -153,9 +160,9 @@ t('ชื่อชั้นปีอังกฤษใช้ First/Second/Third/
   const m = APP.match(/const EN_YEAR_WORD = \{[^}]*\}/)[0];
   ['First', 'Second', 'Third', 'Fourth'].forEach(w => assert.ok(m.includes("'" + w + "'"), 'ขาด ' + w));
 });
-t('วันที่อังกฤษเป็นรูปแบบ February 16, 2004', () => {
+t('วันที่อังกฤษเป็นรูปแบบ June 27, 2022', () => {
   const g = grab('function toEnLongDate(v)');
-  assert.ok(/EN_MONTH_NAMES\[d\.getMonth\(\)\] \+ ' ' \+ d\.getDate\(\) \+ ', '/.test(g),
+  assert.ok(/EN_MONTH_NAMES\[p\.m - 1\] \+ ' ' \+ p\.d \+ ', ' \+ p\.y/.test(g),
     'ลำดับวันเดือนปีไม่ตรงกับฉบับจริง');
 });
 t('ผลสอบภาษาอังกฤษแสดงแค่ผ่าน ไม่ใส่ชื่อข้อสอบในวงเล็บ', () => {
@@ -165,6 +172,68 @@ t('ผลสอบภาษาอังกฤษแสดงแค่ผ่า�
 t('นับผ่านจากผลสอบครั้งใดก็ได้ที่ผ่าน รวมข้อสอบของสถาบันอื่น', () => {
   assert.ok(/\.some\(e => norm\(e\.student_id\) === stuId && norm\(e\.eng_status\) === 'ผ่าน'\)/.test(BODY),
     'กรองประเภทข้อสอบอยู่ ทำให้คนที่ผ่าน TOEIC กลายเป็นไม่ผ่าน');
+});
+
+console.log('\n[8] วันที่ในฉบับอังกฤษ');
+const DATE_FNS = grab('function parseAnyDate(v)') + '\n'
+  + grab('function toThaiLongDate(dateStr)') + '\n'
+  + grab('function toEnLongDate(v)') + '\n'
+  + APP.match(/^const THAI_MONTHS = .*;$/m)[0] + '\n'
+  + APP.match(/^const EN_MONTHS = [\s\S]*?\];$/m)[0] + '\n'
+  + APP.match(/^const EN_MONTH_NAMES = [\s\S]*?\];$/m)[0] + '\n'
+  + grab('function norm(v)');
+const D = {};
+vm.createContext(D);
+vm.runInContext(DATE_FNS + ';this.toEnLongDate=toEnLongDate;this.toThaiLongDate=toThaiLongDate;', D);
+
+t('รูปแบบ Date(y,m,d) ที่เก็บอยู่จริงในฐานข้อมูล อ่านออกเป็น June 27, 2022', () => {
+  assert.strictEqual(D.toEnLongDate('Date(2022,5,27)'), 'June 27, 2022');
+  assert.strictEqual(D.toEnLongDate('Date(2026,1,16)'), 'February 16, 2026');
+});
+t('ปี พ.ศ. ต้องแปลงเป็น ค.ศ. ก่อนพิมพ์ในฉบับอังกฤษ', () => {
+  assert.strictEqual(D.toEnLongDate('2546-09-16'), 'September 16, 2003');
+  assert.strictEqual(D.toEnLongDate('16/09/2546'), 'September 16, 2003');
+  assert.strictEqual(D.toEnLongDate('3 August 2549'), 'August 3, 2006');
+});
+t('ปี ค.ศ. ที่เก็บมาเป็น ค.ศ. อยู่แล้ว ต้องไม่ถูกหัก 543 ส้ำ', () => {
+  assert.strictEqual(D.toEnLongDate('2003-09-16'), 'September 16, 2003');
+  assert.strictEqual(D.toEnLongDate('September 16, 2003'), 'September 16, 2003');
+});
+t('อ่านไม่ออกต้องคืนข้อความเดิม ห้ามเดาวันที่ใส่เอง', () => {
+  assert.strictEqual(D.toEnLongDate('-'), '-');
+  assert.strictEqual(D.toEnLongDate('รออนุมัติ'), 'รออนุมัติ');
+  assert.strictEqual(D.toEnLongDate(''), '');
+  assert.strictEqual(D.toEnLongDate(null), '');
+});
+t('ฉบับไทยยังออกเหมือนเดิม และรองรับรูปแบบที่เคยอ่านไม่ออกได้ด้วย', () => {
+  assert.strictEqual(D.toThaiLongDate('Date(2022,5,27)'), '27 มิถุนายน 2565');
+  assert.strictEqual(D.toThaiLongDate('2003-11-02'), '2 พฤศจิกายน 2546');
+  assert.strictEqual(D.toThaiLongDate('2/11/2546'), '2 พฤศจิกายน 2546');
+  assert.strictEqual(D.toThaiLongDate('September 16, 2003'), '16 กันยายน 2546');
+  assert.strictEqual(D.toThaiLongDate('3 August 2549'), '3 สิงหาคม 2549');
+  assert.strictEqual(D.toThaiLongDate('08-02-2550'), '8 กุมภาพันธ์ 2550');
+});
+t('วันที่เข้าฯ / สำเร็จฯ ในเอกสารเดินผ่านตัวแปลงตามภาษา', () => {
+  assert.ok(/const longDate = v => \(EN \? toEnLongDate\(v\) : toThaiLongDate\(v\)\);/.test(BODY),
+    'ไม่ได้สลับรูปแบบวันที่ตามภาษา');
+  ['birth_date', 'admission_date', 'graduation_date'].forEach(k =>
+    assert.ok(BODY.includes('longDate(stu.' + k + ')'), k + ' ไม่ได้ผ่านตัวแปลงวันที่'));
+});
+
+console.log('\n[9] กรอบติดรูปถ่าย');
+t('มีกรอบรูปขนาด 2.5 x 3.4 ซม. วัดรวมเส้นกรอบ', () => {
+  assert.ok(/const photoBox = /.test(BODY), 'ไม่มีกรอบรูป');
+  assert.ok(/width:2\.5cm;height:3\.4cm/.test(BODY), 'ขนาดกรอบไม่ตรง 2.5 x 3.4 ซม.');
+  assert.ok(/box-sizing:border-box/.test(BODY), 'ไม่บวก border ขนาดกรอบจะเกิน 2.5 x 3.4 ซม.');
+});
+t('กรอบรูปอยู่มุมบนขวา คร่อมลงมาถึงช่องข้อมูล จะไม่กินความสูงเพิ่ม', () => {
+  assert.ok(/<td rowspan="2"[^>]*>\$\{photoBox\}<\/td>/.test(BODY), 'กรอบรูปไม่ได้ rowspan');
+  const iLogo = BODY.indexOf('${logoTag}'), iPhoto = BODY.indexOf('${photoBox}');
+  assert.ok(iLogo > -1 && iPhoto > iLogo, 'กรอบรูปต้องอยู่หลังตรา คือมุมขวา');
+});
+t('กรอบรูปมีทั้งสองฉบับ และคำกำกับเปลี่ยนตามภาษา', () => {
+  assert.ok(/L\('ติดรูปถ่าย/.test(BODY), 'คำกำกับไม่สลับภาษา');
+  assert.ok(/Attach Photo/.test(BODY), 'ฉบับอังกฤษไม่มีคำกำกับ');
 });
 
 console.log('\n' + (fail ? '✗' : '✓') + ' ผ่าน ' + pass + ' ข้อ  ไม่ผ่าน ' + fail + ' ข้อ');
