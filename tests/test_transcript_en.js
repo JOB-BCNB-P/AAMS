@@ -44,8 +44,8 @@ t('ใช้ฟังก์ชันเดียวกันโดยส่ง�
   assert.ok(/const L = \(th, en\) => \(EN \? en : th\);/.test(BODY), 'ไม่มีตัวสลับภาษา');
 });
 t('หัวเอกสารและหัวตารางมีทั้งสองภาษา', () => {
-  [['ระเบียนแสดงผลการเรียน', 'ACADEMIC TRANSCRIPT'], ['รหัสรายวิชา', 'Course Code'],
-   ['ชื่อรายวิชา', 'Course Title'], ['หน่วยกิต', 'Credits'], ['เกรด', 'Grade'],
+  [['ระเบียนแสดงผลการเรียน', 'Official Transcript of Academic Record'], ['รหัสรายวิชา', 'CODE'],
+   ['ชื่อรายวิชา', 'COURSE'], ['หน่วยกิต', 'CR.'], ['เกรด', 'GR.'],
    ['รวม', 'Total'], ['ความหมายเกรด', 'Grading System'], ['นายทะเบียน', 'Registrar']]
     .forEach(([th, en]) => assert.ok(BODY.includes("'" + th + "'") && BODY.includes("'" + en + "'"),
       'ขาดคู่คำ ' + th + ' / ' + en));
@@ -55,10 +55,12 @@ t('ชื่อรายวิชาภาษาอังกฤษอ่าน�
   assert.ok(/return \(hit && norm\(hit\.subject_name_en\)\) \|\| th;/.test(BODY),
     'ไม่มีชื่ออังกฤษแล้วช่องจะว่างในเอกสารทางการ');
 });
-t('ฉบับอังกฤษไม่พิมพ์ชื่อไทยปนลงไป', () => {
-  assert.ok(/\$\{EN \? '' : info\('ชื่อ-นามสกุล \(ไทย\):'/.test(BODY), 'ยังมีบรรทัดชื่อไทยในฉบับอังกฤษ');
+t('ช่องที่ยังไม่มีคำแปล ต้องไม่เอาภาษาไทยไปแสดงในฉบับอังกฤษ', () => {
+  // ชื่อ-นามสกุลภาษาไทยเป็นข้อยกเว้น ใบระเบียนฉบับจริงมีทั้งสองภาษา (ตรวจในหมวด 7)
   assert.ok(/const enOrDash = key => \(EN \? norm\(stu\[key \+ '_en'\]\) : norm\(stu\[key\]\)\);/.test(BODY),
-    'ช่องที่ไม่มีคำแปลจะเอาภาษาไทยไปแสดงในเอกสารอังกฤษ');
+    'จังหวัดที่เกิด ศาสนา เกียรตินิยม จะหลุดเป็นภาษาไทยในเอกสารอังกฤษ');
+  ['birth_province', 'religion', 'honors', 'prev_education'].forEach(k =>
+    assert.ok(BODY.includes("enOrDash('" + k + "')"), 'ช่อง ' + k + ' ไม่ได้ผ่าน enOrDash'));
 });
 t('วันที่ในฉบับอังกฤษเป็นคริสต์ศักราช ไม่ใช่พุทธศักราช', () => {
   const g = grab('function toEnLongDate(v)');
@@ -88,19 +90,6 @@ t('เลือกหลักสูตรที่กรอกข้อมู�
   assert.ok(!/getDataByType\('curriculum'\)\[0\]/.test(BODY), 'ตัวสร้างเอกสารยังใช้แถวแรก');
 });
 
-console.log('\n[5] บรรทัดผลสอบภาษาอังกฤษ');
-t('ระบุชื่อข้อสอบที่ผ่านกำกับไว้ ไม่ใช่คำว่าผ่านลอย ๆ', () => {
-  assert.ok(/ผ่าน \(สบช\.\)/.test(BODY) && /Passed \(PI\)/.test(BODY), 'ไม่ได้บอกว่าผ่านด้วยข้อสอบอะไร');
-  assert.ok(/engOther\.join\(', '\)/.test(BODY), 'ผ่านข้อสอบภายนอกแล้วไม่ได้ระบุชื่อข้อสอบ');
-});
-t('หัวข้อไม่ระบุว่าเป็นข้อสอบของ สบช. เพราะนับผลข้อสอบอื่นด้วย', () => {
-  assert.ok(/'การทดสอบภาษาอังกฤษตามเกณฑ์มาตรฐาน'/.test(BODY), 'ยังใช้หัวข้อเดิม');
-  assert.ok(!/การทดสอบภาษาอังกฤษมาตรฐานของสถาบันพระบรมราชชนก/.test(BODY),
-    'หัวข้อยังบอกว่าเป็นของ สบช. ทั้งที่นับผล TOEIC ด้วย');
-});
-t('ยังแยกได้ว่าผ่านของ สบช. หรือของภายนอก', () =>
-  assert.ok(/norm\(e\.eng_type\) === 'สบช\.'/.test(BODY), 'ไม่ได้แยกประเภทข้อสอบ'));
-
 console.log('\n[6] ปุ่มเติมคำแปล');
 const ctx = vm.createContext({
   norm: v => String(v == null ? '' : v).trim(),
@@ -126,6 +115,56 @@ t('คำที่ไม่มีในตารางต้องไม่เ�
 t('การแปลเกิดตอนกดปุ่มเท่านั้น ไม่ได้แปลตอนพิมพ์เอกสาร', () => {
   assert.ok(!/TH_EN_PROVINCE|TH_EN_MISC/.test(BODY),
     'ตัวสร้างเอกสารแปลเอง ข้อความในใบจะเปลี่ยนโดยไม่มีคนตรวจ');
+});
+
+console.log('\n[7] รูปแบบตรงกับใบระเบียนฉบับจริงของสถาบัน');
+t('หน่วยกิตแสดงเป็นตัวเลขล้วน ไม่ใช่รหัส 3(2-2-5)', () =>
+  assert.ok(/Number\(_gradeCredits\(g\)\) \|\| _gradeCreditCode\(g\)/.test(BODY),
+    'คอลัมน์หน่วยกิตยังเป็นรหัสหน่วยกิต ไม่ตรงกับฉบับจริง'));
+t('แถวรวมของแต่ละชั้นปีมีเกรดเฉลี่ยของปีนั้น', () => {
+  assert.ok(/const yrGpa = grp\.gpaCr \? \(grp\.pts \/ grp\.gpaCr\)\.toFixed\(2\) : '';/.test(BODY),
+    'ไม่ได้คิดเกรดเฉลี่ยรายชั้นปี');
+  assert.ok(/yearGroups\[sy\] = \{ courses: \[\], credits: 0, pts: 0, gpaCr: 0 \}/.test(BODY),
+    'ไม่ได้เก็บแต้มรายชั้นปี');
+  assert.ok(/>\$\{yrGpa\}<\/td>/.test(BODY), 'คิดแล้วแต่ไม่ได้แสดงในแถวรวม');
+});
+t('ชั้นปีไม่มีวิชาที่คิดเกรด ต้องไม่โชว์ NaN', () =>
+  assert.ok(/grp\.gpaCr \? /.test(BODY), 'หารศูนย์แล้วจะได้ NaN บนเอกสารทางการ'));
+t('ป้ายภาษาไทยตรงกับฉบับจริง', () => {
+  ['วันที่เข้ารับการศึกษา:', 'วันที่สำเร็จการศึกษา:', 'วันที่เกิด:',
+   'การทดสอบภาษาอังกฤษตามเกณฑ์มาตรฐานของสถาบันพระบรมราชชนก']
+    .forEach(k => assert.ok(BODY.includes("'" + k + "'"), 'ขาดป้าย ' + k));
+  ['วันเข้ารับการศึกษา:', 'วันสำเร็จการศึกษา:'].forEach(k =>
+    assert.ok(!BODY.includes("'" + k + "'"), 'ยังเหลือป้ายเดิม ' + k));
+});
+t('ป้ายภาษาอังกฤษตรงกับฉบับจริง', () => {
+  ['Official Transcript of Academic Record', 'Name (Thai):', '(English):', 'Date of Birth:',
+   'Place of Birth:', 'Degree:', 'Honour:', 'Qualification for Admission:',
+   'CODE', 'COURSE', 'CR.', 'GR.', 'Total Credit Earned', 'Total Credit Registered',
+   'Total Grade Point Average', 'Certified Practicum Hours:',
+   'Praboromarajchanok Institute English Test', 'Comprehensive Examination']
+    .forEach(k => assert.ok(BODY.includes("'" + k + "'"), 'ขาดป้าย ' + k));
+});
+t('ฉบับอังกฤษมีชื่อภาษาไทยกำกับ ตามฉบับจริง', () =>
+  assert.ok(/info\(L\('ชื่อ-นามสกุล \(ไทย\):', 'Name \(Thai\):'\), fullThaiName\(stu\)\)/.test(BODY),
+    'ตัดบรรทัดชื่อไทยออก ไม่ตรงกับฉบับจริงที่มีทั้งสองภาษา'));
+t('ชื่อชั้นปีอังกฤษใช้ First/Second/Third/Fourth Year', () => {
+  assert.ok(/EN_YEAR_WORD/.test(BODY), 'ยังใช้ Year 1');
+  const m = APP.match(/const EN_YEAR_WORD = \{[^}]*\}/)[0];
+  ['First', 'Second', 'Third', 'Fourth'].forEach(w => assert.ok(m.includes("'" + w + "'"), 'ขาด ' + w));
+});
+t('วันที่อังกฤษเป็นรูปแบบ February 16, 2004', () => {
+  const g = grab('function toEnLongDate(v)');
+  assert.ok(/EN_MONTH_NAMES\[d\.getMonth\(\)\] \+ ' ' \+ d\.getDate\(\) \+ ', '/.test(g),
+    'ลำดับวันเดือนปีไม่ตรงกับฉบับจริง');
+});
+t('ผลสอบภาษาอังกฤษแสดงแค่ผ่าน ไม่ใส่ชื่อข้อสอบในวงเล็บ', () => {
+  assert.ok(/const engTxt = engPassed \? L\('ผ่าน', 'Pass'\)/.test(BODY), 'ยังใส่วงเล็บชื่อข้อสอบ');
+  assert.ok(!/ผ่าน \(สบช\.\)/.test(BODY), 'ยังเหลือวงเล็บ (สบช.)');
+});
+t('นับผ่านจากผลสอบครั้งใดก็ได้ที่ผ่าน รวมข้อสอบของสถาบันอื่น', () => {
+  assert.ok(/\.some\(e => norm\(e\.student_id\) === stuId && norm\(e\.eng_status\) === 'ผ่าน'\)/.test(BODY),
+    'กรองประเภทข้อสอบอยู่ ทำให้คนที่ผ่าน TOEIC กลายเป็นไม่ผ่าน');
 });
 
 console.log('\n' + (fail ? '✗' : '✓') + ' ผ่าน ' + pass + ' ข้อ  ไม่ผ่าน ' + fail + ' ข้อ');

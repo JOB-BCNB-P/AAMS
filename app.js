@@ -2572,10 +2572,14 @@ const TH_EN_MISC = {
   nationality: { 'ไทย': 'Thai', 'ลาว': 'Lao', 'พม่า': 'Myanmar', 'กัมพูชา': 'Cambodian', 'จีน': 'Chinese' },
   religion: { 'พุทธ': 'Buddhism', 'พุทธศาสนา': 'Buddhism', 'อิสลาม': 'Islam', 'คริสต์': 'Christianity',
               'ฮินดู': 'Hinduism', 'ซิกข์': 'Sikhism', 'ไม่นับถือศาสนา': 'None' },
-  honors: { 'อันดับหนึ่ง': 'First Class Honours', 'เกียรตินิยมอันดับหนึ่ง': 'First Class Honours',
-            'อันดับหนึ่งเหรียญทอง': 'First Class Honours with Gold Medal',
-            'อันดับสอง': 'Second Class Honours', 'เกียรตินิยมอันดับสอง': 'Second Class Honours' },
-  prev_education: { 'มัธยมศึกษาปีที่ 6': 'Senior High School (Grade 12)', 'ม.6': 'Senior High School (Grade 12)',
+  // ถ้อยคำตรงกับใบระเบียนฉบับจริงของสถาบัน (First-Class Honour · Grade 12)
+  honors: { 'อันดับ 1': 'First-Class Honour', 'อันดับหนึ่ง': 'First-Class Honour',
+            'เกียรตินิยมอันดับ 1': 'First-Class Honour', 'เกียรตินิยมอันดับหนึ่ง': 'First-Class Honour',
+            'อันดับ 1 เหรียญทอง': 'First-Class Honour with Gold Medal',
+            'อันดับหนึ่งเหรียญทอง': 'First-Class Honour with Gold Medal',
+            'อันดับ 2': 'Second-Class Honour', 'อันดับสอง': 'Second-Class Honour',
+            'เกียรตินิยมอันดับ 2': 'Second-Class Honour', 'เกียรตินิยมอันดับสอง': 'Second-Class Honour' },
+  prev_education: { 'มัธยมศึกษาปีที่ 6': 'Grade 12', 'ม.6': 'Grade 12',
                     'มัธยมศึกษาตอนปลาย': 'Senior High School', 'ปวช.': 'Vocational Certificate',
                     'ปวส.': 'High Vocational Certificate' },
 };
@@ -2618,10 +2622,10 @@ function transcriptFieldsHTML(s) {
       <div><label class="block text-xs text-gray-600 mb-1">ศาสนา</label><input name="religion" value="${v('religion')}" class="w-full border rounded-xl px-3 py-2 text-sm"></div>
       <div><label class="block text-xs text-gray-600 mb-1">ศาสนา (อังกฤษ)</label><input name="religion_en" value="${v('religion_en')}" data-tr-en="religion" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="Buddhism"></div>
       <div><label class="block text-xs text-gray-600 mb-1">วุฒิการศึกษาเดิม</label><input name="prev_education" value="${v('prev_education')}" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="มัธยมศึกษาปีที่ 6"></div>
-      <div><label class="block text-xs text-gray-600 mb-1">วุฒิการศึกษาเดิม (อังกฤษ)</label><input name="prev_education_en" value="${v('prev_education_en')}" data-tr-en="prev_education" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="Senior High School"></div>
+      <div><label class="block text-xs text-gray-600 mb-1">วุฒิการศึกษาเดิม (อังกฤษ)</label><input name="prev_education_en" value="${v('prev_education_en')}" data-tr-en="prev_education" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="Grade 12"></div>
       <div><label class="block text-xs text-gray-600 mb-1">วุฒิการศึกษา</label><input name="degree" value="${v('degree')}" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="พยาบาลศาสตรบัณฑิต"></div>
       <div><label class="block text-xs text-gray-600 mb-1">เกียรตินิยม</label><input name="honors" value="${v('honors')}" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="-"></div>
-      <div><label class="block text-xs text-gray-600 mb-1">เกียรตินิยม (อังกฤษ)</label><input name="honors_en" value="${v('honors_en')}" data-tr-en="honors" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="First Class Honours"></div>
+      <div><label class="block text-xs text-gray-600 mb-1">เกียรตินิยม (อังกฤษ)</label><input name="honors_en" value="${v('honors_en')}" data-tr-en="honors" class="w-full border rounded-xl px-3 py-2 text-sm" placeholder="First-Class Honour"></div>
       <div><label class="block text-xs text-gray-600 mb-1">วันที่เข้ารับการศึกษา</label><input name="admission_date" type="date" value="${v('admission_date')}" class="w-full border rounded-xl px-3 py-2 text-sm"></div>
       <div><label class="block text-xs text-gray-600 mb-1">วันที่สำเร็จการศึกษา</label><input name="graduation_date" type="date" value="${v('graduation_date')}" class="w-full border rounded-xl px-3 py-2 text-sm"></div>
       <div><label class="block text-xs text-gray-600 mb-1">การสอบรวบยอด</label><select name="comprehensive_exam" class="w-full border rounded-xl px-3 py-2 text-sm"><option value="">-</option><option ${norm(s.comprehensive_exam) === 'ผ่าน' ? 'selected' : ''}>ผ่าน</option><option ${norm(s.comprehensive_exam) === 'ไม่ผ่าน' ? 'selected' : ''}>ไม่ผ่าน</option></select></div>
@@ -5006,12 +5010,16 @@ function curriculumForStudent(stu) {
 // วันที่แบบสากลสำหรับใบระเบียนภาษาอังกฤษ เช่น 2 December 2026 (ค.ศ. ไม่ใช่ พ.ศ.)
 const EN_MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
                         'July', 'August', 'September', 'October', 'November', 'December'];
+// ชื่อชั้นปีในใบระเบียนภาษาอังกฤษฉบับจริง ใช้คำว่า First/Second/Third/Fourth Year
+const EN_YEAR_WORD = { 1: 'First', 2: 'Second', 3: 'Third', 4: 'Fourth', 5: 'Fifth', 6: 'Sixth' };
+
 function toEnLongDate(v) {
   const raw = norm(v);
   if (!raw) return '';
   const d = new Date(raw);
   if (isNaN(d.getTime())) return raw;
-  return d.getDate() + ' ' + EN_MONTH_NAMES[d.getMonth()] + ' ' + d.getFullYear();
+  // รูปแบบตามใบระเบียนฉบับจริง เช่น February 16, 2004
+  return EN_MONTH_NAMES[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
 }
 
 function buildOfficialTranscript(stu, logoSrc, lang) {
@@ -5049,13 +5057,17 @@ function buildOfficialTranscript(stu, logoSrc, lang) {
       sy = (baseYear != null && ay != null) ? (ay - baseYear + 1) : 1;
       if (sy < 1) sy = 1;
     }
-    if (!yearGroups[sy]) yearGroups[sy] = { courses: [], credits: 0 };
+    // เก็บแต้มรายชั้นปีด้วย ใบระเบียนฉบับจริงแสดงเกรดเฉลี่ยของแต่ละชั้นปีในแถวรวม
+    if (!yearGroups[sy]) yearGroups[sy] = { courses: [], credits: 0, pts: 0, gpaCr: 0 };
     yearGroups[sy].courses.push(g);
     const cr = Number(_gradeCredits(g)) || 0;
     const gv = gradeMap[norm(g.grade)];
     yearGroups[sy].credits += cr;
     regCredits += cr;
-    if (gv !== undefined) { totalPoints += gv * cr; gpaCredits += cr; }
+    if (gv !== undefined) {
+      totalPoints += gv * cr; gpaCredits += cr;
+      yearGroups[sy].pts += gv * cr; yearGroups[sy].gpaCr += cr;
+    }
   });
   const gpax = gpaCredits ? (totalPoints / gpaCredits).toFixed(2) : '-';
   const sortedYears = Object.keys(yearGroups).map(Number).sort((a, b) => a - b);
@@ -5098,13 +5110,14 @@ function buildOfficialTranscript(stu, logoSrc, lang) {
      ไม่มีเส้นคั่นระหว่างรายวิชา เหมือนใบระเบียนฉบับจริง */
   const B = '1px solid #000';
   const cell = (extra) => 'border-left:' + B + ';border-right:' + B + ';padding:1px 4px;' + (extra || '');
-  const W = ['17%', '', '15%', '8%'];   // หน่วยกิตแสดงแบบ 3(2-2-5) จึงกว้างขึ้น
+  // ฉบับจริงแสดงหน่วยกิตเป็นตัวเลขล้วน (3, 2) ไม่ใช่รหัสหน่วยกิต 3(2-2-5) คอลัมน์จึงแคบได้
+  const W = ['18%', '', '9%', '9%'];
 
   const tableHead = `<tr>
-    <th style="${cell('border-top:' + B + ';border-bottom:' + B + ';text-align:center;font-weight:600;width:' + W[0] + '')}">${L('รหัสรายวิชา', 'Course Code')}</th>
-    <th style="${cell('border-top:' + B + ';border-bottom:' + B + ';text-align:center;font-weight:600')}">${L('ชื่อรายวิชา', 'Course Title')}</th>
-    <th style="${cell('border-top:' + B + ';border-bottom:' + B + ';text-align:center;font-weight:600;width:' + W[2] + '')}">${L('หน่วยกิต', 'Credits')}</th>
-    <th style="${cell('border-top:' + B + ';border-bottom:' + B + ';text-align:center;font-weight:600;width:' + W[3] + '')}">${L('เกรด', 'Grade')}</th>
+    <th style="${cell('border-top:' + B + ';border-bottom:' + B + ';text-align:center;font-weight:600;width:' + W[0] + '')}">${L('รหัสรายวิชา', 'CODE')}</th>
+    <th style="${cell('border-top:' + B + ';border-bottom:' + B + ';text-align:center;font-weight:600')}">${L('ชื่อรายวิชา', 'COURSE')}</th>
+    <th style="${cell('border-top:' + B + ';border-bottom:' + B + ';text-align:center;font-weight:600;width:' + W[2] + '')}">${L('หน่วยกิต', 'CR.')}</th>
+    <th style="${cell('border-top:' + B + ';border-bottom:' + B + ';text-align:center;font-weight:600;width:' + W[3] + '')}">${L('เกรด', 'GR.')}</th>
   </tr>`;
 
   const yearBlock = sy => {
@@ -5112,20 +5125,22 @@ function buildOfficialTranscript(stu, logoSrc, lang) {
     if (!grp) return '';
     let rows = `<tr>
       <td style="${cell()}"></td>
-      <td style="${cell('text-align:center;font-weight:600')}">${L('ชั้นปีที่ ' + sy, 'Year ' + sy)}</td>
+      <td style="${cell('font-weight:600')}">${L('ชั้นปีที่ ' + sy, (EN_YEAR_WORD[sy] || ('Year ' + sy)) + ' Year')}</td>
       <td style="${cell()}"></td><td style="${cell()}"></td></tr>`;
     grp.courses.forEach(g => {
       rows += `<tr>
         <td style="${cell('text-align:center;white-space:nowrap')}">${htmlEsc(norm(g.subject_code))}</td>
         <td style="${cell()}">${htmlEsc(nameOfCourse(g))}</td>
-        <td style="${cell('text-align:center;white-space:nowrap')}">${htmlEsc(String(_gradeCreditCode(g) || ''))}</td>
+        <td style="${cell('text-align:center;white-space:nowrap')}">${htmlEsc(String(Number(_gradeCredits(g)) || _gradeCreditCode(g) || ''))}</td>
         <td style="${cell('text-align:center')}">${htmlEsc(norm(g.grade))}</td></tr>`;
     });
+    // แถวรวมของแต่ละชั้นปี แสดงหน่วยกิตรวมและเกรดเฉลี่ยของชั้นปีนั้น ตามใบระเบียนฉบับจริง
+    const yrGpa = grp.gpaCr ? (grp.pts / grp.gpaCr).toFixed(2) : '';
     rows += `<tr>
       <td style="${cell('border-top:' + B + ';border-bottom:' + B + '')}"></td>
       <td style="${cell('border-top:' + B + ';border-bottom:' + B + ';text-align:right;font-weight:600')}">${L('รวม', 'Total')}</td>
       <td style="${cell('border-top:' + B + ';border-bottom:' + B + ';text-align:center;font-weight:600')}">${grp.credits}</td>
-      <td style="${cell('border-top:' + B + ';border-bottom:' + B + '')}"></td></tr>`;
+      <td style="${cell('border-top:' + B + ';border-bottom:' + B + ';text-align:center;font-weight:600')}">${yrGpa}</td></tr>`;
     return rows;
   };
 
@@ -5141,27 +5156,23 @@ function buildOfficialTranscript(stu, logoSrc, lang) {
     <td colspan="2" style="${cell('border-top:' + B + ';border-bottom:' + B + '')}">${label}</td>
     <td style="${cell('border-top:' + B + ';border-bottom:' + B + ';text-align:center;font-weight:600')}">${value}</td>
     <td style="${cell('border-top:' + B + ';border-bottom:' + B + ';text-align:center')}">${unit || ''}</td></tr>`;
-  const summaryRows = sumLine(L('จำนวนหน่วยกิตตามหลักสูตร', 'Credits Required'), planCredits || '-', L('หน่วย', 'Credits'))
-    + sumLine(L('จำนวนหน่วยกิตที่ลงทะเบียน', 'Credits Earned'), regCredits || '-', L('หน่วย', 'Credits'))
-    + sumLine(L('คะแนนเฉลี่ยสะสมตลอดหลักสูตร', 'Cumulative GPA'), gpax, '');
+  const summaryRows = sumLine(L('จำนวนหน่วยกิตตามหลักสูตร', 'Total Credit Earned'), planCredits || '-', L('หน่วย', 'crs.'))
+    + sumLine(L('จำนวนหน่วยกิตที่ลงทะเบียน', 'Total Credit Registered'), regCredits || '-', L('หน่วย', 'crs.'))
+    + sumLine(L('คะแนนเฉลี่ยสะสมตลอดหลักสูตร', 'Total Grade Point Average'), gpax, '');
 
   const practicumRows = PRACTICUM_HOURS.map(p =>
-    `<tr><td style="padding:0 0 0 10px">${EN ? (PRACTICUM_HOURS_EN[p[0]] || p[0]) : p[0]}</td><td style="text-align:right;white-space:nowrap;padding-right:2px">${p[1]}</td><td style="white-space:nowrap;padding-left:4px">${L('ชั่วโมง', 'hours')}</td></tr>`).join('');
+    `<tr><td style="padding:0 0 0 10px">${EN ? (PRACTICUM_HOURS_EN[p[0]] || p[0]) : p[0]}</td><td style="text-align:right;white-space:nowrap;padding-right:2px">${p[1]}</td><td style="white-space:nowrap;padding-left:4px">${L('ชั่วโมง', 'Hours')}</td></tr>`).join('');
 
-  /* ผลการทดสอบภาษาอังกฤษ — นับผลที่ "ผ่าน" ทุกประเภท ทั้งของ สบช. และข้อสอบมาตรฐานอื่น
-     จึงวงเล็บชื่อข้อสอบกำกับไว้ด้วย ผู้อ่านเอกสารจะได้รู้ว่าผ่านด้วยข้อสอบอะไร
-     (เดิมพิมพ์ว่า "ผ่าน" เฉย ๆ ใต้หัวข้อที่ระบุว่าเป็นข้อสอบของ สบช. ทั้งที่อาจผ่าน TOEIC มา) */
-  const engRows = getDataByType('eng_result').filter(e => norm(e.student_id) === stuId && norm(e.eng_status) === 'ผ่าน');
-  const engPBRI = engRows.some(e => norm(e.eng_type) === 'สบช.');
-  const engOther = [...new Set(engRows.filter(e => norm(e.eng_type) !== 'สบช.').map(e => norm(e.eng_type)).filter(Boolean))];
-  const engTxt = engPBRI
-    ? L('ผ่าน (สบช.)', 'Passed (PI)')
-    : (engOther.length
-        ? L('ผ่าน (' + engOther.join(', ') + ')', 'Passed (' + engOther.join(', ') + ')')
-        : (norm(stu.eng_test) || '-'));
+  /* ผลการทดสอบภาษาอังกฤษ — ถือว่าผ่านเมื่อมีผลสอบที่ "ผ่าน" อย่างน้อยหนึ่งครั้ง
+     นับรวมข้อสอบของสถาบันอื่น (TOEIC, IELTS ฯลฯ) ตามเกณฑ์ที่วิทยาลัยใช้
+     สอบหลายครั้งแล้วครั้งหลังตก ยังถือว่าผ่าน เพราะยึดครั้งสุดท้ายที่ผ่าน
+     ไม่ใส่ชื่อข้อสอบกำกับ ให้ตรงกับใบระเบียนฉบับจริง */
+  const engPassed = getDataByType('eng_result')
+    .some(e => norm(e.student_id) === stuId && norm(e.eng_status) === 'ผ่าน');
+  const engTxt = engPassed ? L('ผ่าน', 'Pass') : (norm(stu.eng_test) || '-');
   const compRaw = norm(stu.comprehensive_exam);
   const compTxt = compRaw
-    ? L(compRaw, compRaw === 'ผ่าน' ? 'Passed' : compRaw === 'ไม่ผ่าน' ? 'Not passed' : compRaw)
+    ? L(compRaw, compRaw === 'ผ่าน' ? 'Pass' : compRaw === 'ไม่ผ่าน' ? 'Fail' : compRaw)
     : '-';
 
   const institute = L(norm(curRow.institute) || 'สถาบันพระบรมราชชนก กระทรวงสาธารณสุข',
@@ -5196,7 +5207,7 @@ function buildOfficialTranscript(stu, logoSrc, lang) {
     <table style="width:100%;border-collapse:collapse;margin-bottom:8px"><tr>
       <td style="width:70px;vertical-align:top">${logoTag}</td>
       <td style="text-align:center;vertical-align:top">
-        <div style="font-weight:700;font-size:13px">${L('ระเบียนแสดงผลการเรียน', 'ACADEMIC TRANSCRIPT')}</div>
+        <div style="font-weight:700;font-size:13px">${L('ระเบียนแสดงผลการเรียน', 'Official Transcript of Academic Record')}</div>
         <div style="font-weight:700;font-size:13px">${htmlEsc(institute)}</div>
         <div style="font-weight:700;font-size:13px">${htmlEsc(faculty)}</div>
         <div style="font-weight:700;font-size:13px">${htmlEsc(college)}</div>
@@ -5207,21 +5218,21 @@ function buildOfficialTranscript(stu, logoSrc, lang) {
     <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:6px"><tr>
       <td style="vertical-align:top;width:54%;padding-right:8px">
         ${info(L('รหัสนักศึกษา:', 'Student ID:'), norm(stu.student_id))}
-        ${EN ? '' : info('ชื่อ-นามสกุล (ไทย):', fullThaiName(stu))}
-        ${info(L('(อังกฤษ):', 'Name:'), nameEn ? nameEn.toUpperCase() : '-')}
-        ${info(L('วันเกิด:', 'Date of Birth:'), longDate(stu.birth_date) || '-')}
+        ${info(L('ชื่อ-นามสกุล (ไทย):', 'Name (Thai):'), fullThaiName(stu))}
+        ${info(L('(อังกฤษ):', '(English):'), nameEn || '-')}
+        ${info(L('วันที่เกิด:', 'Date of Birth:'), longDate(stu.birth_date) || '-')}
         ${info(L('จังหวัดที่เกิด:', 'Place of Birth:'), enOrDash('birth_province') || '-')}
         <div><span style="font-weight:600">${L('สัญชาติ:', 'Nationality:')}</span> ${htmlEsc(EN ? (norm(stu.nationality_en) || '-') : (norm(stu.nationality) || 'ไทย'))}
              &nbsp;&nbsp;&nbsp;<span style="font-weight:600">${L('ศาสนา:', 'Religion:')}</span> ${htmlEsc(enOrDash('religion') || '-')}</div>
       </td>
       <td style="vertical-align:top;width:46%">
-        ${info(L('วันเข้ารับการศึกษา:', 'Date of Admission:'), longDate(stu.admission_date) || '-')}
-        ${info(L('วันสำเร็จการศึกษา:', 'Date of Graduation:'), longDate(stu.graduation_date) || '-')}
-        ${info(L('วุฒิการศึกษา:', 'Degree Awarded:'),
+        ${info(L('วันที่เข้ารับการศึกษา:', 'Date of Admission:'), longDate(stu.admission_date) || '-')}
+        ${info(L('วันที่สำเร็จการศึกษา:', 'Date of Graduation:'), longDate(stu.graduation_date) || '-')}
+        ${info(L('วุฒิการศึกษา:', 'Degree:'),
                EN ? (norm(curRow.degree_full_en) || 'Bachelor of Nursing Science')
                   : (norm(stu.degree) || norm(curRow.degree_full_th) || 'พยาบาลศาสตรบัณฑิต'))}
-        ${info(L('เกียรตินิยม:', 'Honours:'), enOrDash('honors') || '-')}
-        ${info(L('วุฒิการศึกษาเดิม:', 'Previous Education:'), enOrDash('prev_education') || '-')}
+        ${info(L('เกียรตินิยม:', 'Honour:'), enOrDash('honors') || '-')}
+        ${info(L('วุฒิการศึกษาเดิม:', 'Qualification for Admission:'), enOrDash('prev_education') || '-')}
       </td>
     </tr></table>
 
@@ -5237,14 +5248,14 @@ function buildOfficialTranscript(stu, logoSrc, lang) {
         </table>
 
         <table style="width:100%;border-collapse:collapse;font-size:9.5px;margin-top:8px">
-          <tr><td colspan="3" style="padding-bottom:2px">${L('จำนวนชั่วโมงฝึกปฏิบัติการพยาบาล:', 'Nursing Practicum Hours:')}</td></tr>
+          <tr><td colspan="3" style="padding-bottom:2px">${L('จำนวนชั่วโมงฝึกปฏิบัติการพยาบาล:', 'Certified Practicum Hours:')}</td></tr>
           ${practicumRows}
         </table>
 
         <table style="width:100%;border-collapse:collapse;font-size:9.5px;margin-top:8px">
-          <tr><td>${L('การทดสอบภาษาอังกฤษตามเกณฑ์มาตรฐาน', 'Standardised English Proficiency Test')}</td>
+          <tr><td>${L('การทดสอบภาษาอังกฤษตามเกณฑ์มาตรฐานของสถาบันพระบรมราชชนก', 'Praboromarajchanok Institute English Test')}</td>
               <td style="text-align:right;white-space:nowrap">${htmlEsc(engTxt)}</td></tr>
-          <tr><td>${L('การสอบรวบยอดของสถาบันพระบรมราชชนก', 'Comprehensive Examination (PI)')}</td>
+          <tr><td>${L('การสอบรวบยอดของสถาบันพระบรมราชชนก', 'Comprehensive Examination')}</td>
               <td style="text-align:right;white-space:nowrap">${htmlEsc(compTxt)}</td></tr>
         </table>
       </td>
@@ -5254,8 +5265,8 @@ function buildOfficialTranscript(stu, logoSrc, lang) {
       <div style="font-weight:600">${L('ความหมายเกรด', 'Grading System')}</div>
       <table style="width:100%;border-collapse:collapse;font-size:9.5px">
         ${EN
-          ? `<tr><td>A : 4.00 (Excellent)</td><td>B+ : 3.50 (Very Good)</td><td>B : 3.00 (Good)</td><td>C+ : 2.50 (Fairly Good)</td><td>C : 2.00 (Fair)</td><td>D+ : 1.50 (Poor)</td><td>D : 1.00 (Very Poor)</td></tr>
-             <tr><td>F : Fail</td><td>S : Satisfactory</td><td>U : Unsatisfactory</td><td>CP : Credit Transfer</td><td>AU : Audit</td><td>W : Withdrawal</td><td>P : Pass</td></tr>`
+          ? `<tr><td>A : 4.00 (Excellent)</td><td>B+ : 3.50 (Very Good)</td><td>B : 3.00 (Good)</td><td>C+ : 2.50 (Fairy Good)</td><td>C : 2.00 (Fair)</td><td>D+ : 1.50 (Poor)</td><td>D : 1.00 (Very Poor)</td></tr>
+             <tr><td>F : Fail</td><td>S : Satisfactory</td><td>U : Unsatisfactory</td><td>CP : Credit Pass</td><td>AU : Audit</td><td>W : Withdrawal</td><td>P : Pass</td></tr>`
           : `<tr><td>A : 4.00 (ดีเยี่ยม)</td><td>B+ : 3.50 (ดีมาก)</td><td>B : 3.00 (ดี)</td><td>C+ : 2.50 (ค่อนข้างดี)</td><td>C : 2.00 (พอใช้)</td><td>D+ : 1.50 (อ่อน)</td><td>D : 1.00 (อ่อนมาก)</td></tr>
              <tr><td>F : ตก</td><td>S : พึงพอใจ</td><td>U : ไม่พึงพอใจ</td><td>CP : เทียบโอน</td><td>AU : ไม่นับหน่วยกิต</td><td>W : ถอนรายวิชา</td><td>P : ผ่าน</td></tr>`}
       </table>
@@ -5264,7 +5275,7 @@ function buildOfficialTranscript(stu, logoSrc, lang) {
     <div style="margin-top:18px;text-align:center;font-size:10.5px">
       <div>.................................................................</div>
       <div>(${htmlEsc(director)})</div>
-      <div>${L('ผู้อำนวยการ' + college, 'Director, ' + college)}</div>
+      <div>${L('ผู้อำนวยการ' + college, 'Director of ' + college)}</div>
       <div>${L('นายทะเบียน', 'Registrar')}</div>
     </div>
   </div>`;
