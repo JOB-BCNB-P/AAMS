@@ -220,6 +220,13 @@ t('วันที่เข้าฯ / สำเร็จฯ ในเอกส�
     assert.ok(BODY.includes('longDate(stu.' + k + ')'), k + ' ไม่ได้ผ่านตัวแปลงวันที่'));
 });
 
+t('หัวเอกสารระบุกระทรวงต้นสังกัดต่อจากสถาบัน', () => {
+  assert.ok(/'สถาบันพระบรมราชชนก กระทรวงสาธารณสุข'/.test(BODY),
+    'ค่าตั้งต้นของหัวเอกสารไทยขาด กระทรวงสาธารณสุข');
+  assert.ok(/Praboromarajchanok Institute, Ministry of Public Health/.test(BODY),
+    'ฉบับอังกฤษขาด Ministry of Public Health');
+});
+
 console.log('\n[9] กรอบติดรูปถ่าย');
 t('มีกรอบรูปขนาด 2.5 x 3.4 ซม. วัดรวมเส้นกรอบ', () => {
   assert.ok(/const photoBox = /.test(BODY), 'ไม่มีกรอบรูป');
